@@ -32,6 +32,7 @@
   <h2>What the metrics suggest</h2>
   <ul>{% for insight in report.insights %}<li>{{ insight }}</li>{% endfor %}</ul>
   <p>Comparisons use the median of other videos returned for the same date window. Video age, topic mix, distribution, and audience differences can make these comparisons imperfect. These are hypotheses to test, not causal findings or a promise of reach.</p>
+  {% if report.peers_truncated %}<p class="notice">The comparison was capped at the 1,000 highest-view videos for this date window; channel median may not represent every upload.</p>{% endif %}
   <h2>Copy-ready next-video research prompt</h2>
   <pre id="prompt">{{ report.prompt }}</pre>
   <button type="button" id="copy">Copy prompt</button>

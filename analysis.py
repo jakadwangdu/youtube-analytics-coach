@@ -42,7 +42,7 @@ def _comparison(name, value, baseline, unit=""):
     return f"{name}: {abs(change):.0f}% {direction} the channel median ({value:.1f}{unit} vs {baseline:.1f}{unit})."
 
 
-def build_analysis(video_id, title, target, peers, audience, topic, date_range):
+def build_analysis(video_id, title, target, peers, audience, topic, date_range, peers_truncated=False):
     baseline = channel_baseline(peers)
     views = target["views"]
     minutes = target["estimatedMinutesWatched"]
@@ -66,6 +66,8 @@ def build_analysis(video_id, title, target, peers, audience, topic, date_range):
         insights.append("Likes, comments, and shares total less than 1% of views. Consider a specific, easy-to-answer student question, while treating this as a prompt for testing rather than a universal benchmark.")
     if not peers:
         insights.append("There are no other videos with reportable data in this date window, so channel-relative comparisons are unavailable.")
+    if peers_truncated:
+        insights.append("The channel comparison is limited to the 1,000 highest-view videos returned for this date window; other videos may be omitted.")
 
     prompt = f"""Act as a careful YouTube education-video strategist. Use the evidence below to propose experiments for a future video, not guarantees of virality. Distinguish observed metrics from hypotheses; do not invent audience research or causal explanations.
 

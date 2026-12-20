@@ -133,7 +133,7 @@ def api_get(url, credentials, params=None):
     return response.json()
 
 
-def query_analytics(credentials, start_date, end_date, video_id=None):
+def query_analytics(credentials, start_date, end_date, video_id=None, start_index=1):
     params = {
         "ids": "channel==MINE",
         "startDate": start_date,
@@ -142,10 +142,25 @@ def query_analytics(credentials, start_date, end_date, video_id=None):
         "dimensions": "video",
         "sort": "-views",
         "maxResults": 200,
+        "startIndex": start_index,
     }
     if video_id:
         params["filters"] = f"video=={video_id}"
     return api_get(ANALYTICS_URL, credentials, params)
+
+
+def query_channel_peers(credentials, start_date, end_date):
+    headers = []
+    rows = []
+    for start_index in range(1, 1001, 200):
+        response = query_analytics(credentials, start_date, end_date, start_index=start_index)
+        if not headers:
+            headers = response.get("columnHeaders", [])
+        page = response.get("rows", [])
+        rows.extend(page)
+        if len(page) < 200:
+            return headers, rows, False
+    return headers, rows, True
 
 
 @app.before_request
@@ -273,13 +288,15 @@ def analyze():
         headers = [column["name"] for column in target_report["columnHeaders"]]
         target = row_to_metrics(headers, target_report["rows"][0])
 
-        peer_report = query_analytics(credentials, start_date, end_date)
-        peer_headers = [column["name"] for column in peer_report.get("columnHeaders", [])]
+        peer_headers, peer_rows, peers_truncated = query_channel_peers(
+            credentials, start_date, end_date
+        )
+        peer_header_names = [column["name"] for column in peer_headers]
         peers = []
-        for row in peer_report.get("rows", []):
-            row_values = dict(zip(peer_headers, row))
+        for row in peer_rows:
+            row_values = dict(zip(peer_header_names, row))
             if row_values.get("video") != video_id:
-                peers.append(row_to_metrics(peer_headers, row))
+                peers.append(row_to_metrics(peer_header_names, row))
 
         title = f"Video {video_id}"
         title_warning = None
@@ -299,8 +316,10 @@ def analyze():
             audience,
             topic,
             f"{start_date} through {end_date}",
+            peers_truncated,
         )
         report["title_warning"] = title_warning
+        report["peers_truncated"] = peers_truncated
         return render_template("report.html", report=report)
     except requests.HTTPError as exc:
         app.logger.exception("YouTube API returned an error")
