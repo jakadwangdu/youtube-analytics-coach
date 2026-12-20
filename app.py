@@ -3,6 +3,7 @@ import os
 import re
 import secrets
 import sqlite3
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 from urllib.parse import urlencode
@@ -45,13 +46,21 @@ ANALYTICS_URL = "https://youtubeanalytics.googleapis.com/v2/reports"
 YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
 
 
+@contextmanager
 def database():
     os.makedirs(os.path.dirname(DATABASE_PATH) or ".", exist_ok=True)
     connection = sqlite3.connect(DATABASE_PATH)
-    connection.execute(
-        "CREATE TABLE IF NOT EXISTS oauth_tokens (session_id TEXT PRIMARY KEY, encrypted_credentials BLOB NOT NULL)"
-    )
-    return connection
+    try:
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS oauth_tokens (session_id TEXT PRIMARY KEY, encrypted_credentials BLOB NOT NULL)"
+        )
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 def session_id():
@@ -155,7 +164,13 @@ def index():
         app.logger.exception("Could not refresh the stored Google OAuth token")
         connected = False
         flash("Could not refresh your Google connection. Reconnect and try again.", "error")
-    return render_template("index.html", connected=connected, csrf_token=session["csrf_token"])
+    return render_template(
+        "index.html",
+        connected=connected,
+        csrf_token=session["csrf_token"],
+        today=date.today(),
+        default_days=timedelta(days=30),
+    )
 
 
 @app.route("/connect")
@@ -256,7 +271,6 @@ def analyze():
             flash("YouTube returned no reportable data for that video and date range.", "error")
             return redirect(url_for("index"))
         headers = [column["name"] for column in target_report["columnHeaders"]]
-        target_values = dict(zip(headers, target_report["rows"][0]))
         target = row_to_metrics(headers, target_report["rows"][0])
 
         peer_report = query_analytics(credentials, start_date, end_date)
