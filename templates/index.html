@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YouTube Analytics Coach</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; background: #f4f6fb; }
+    body { max-width: 760px; margin: 3rem auto; padding: 0 1rem; }
+    main { background: white; padding: 2rem; border-radius: 14px; box-shadow: 0 8px 30px #17203312; }
+    h1 { margin-top: 0; } label { display: block; font-weight: 650; margin: 1rem 0 .35rem; }
+    input { box-sizing: border-box; width: 100%; padding: .7rem; border: 1px solid #c8cfdb; border-radius: 7px; }
+    button, .button { display: inline-block; border: 0; border-radius: 7px; padding: .75rem 1rem; margin-top: 1rem; background: #2457d6; color: white; font-weight: 650; text-decoration: none; cursor: pointer; }
+    .secondary { background: #5b6475; } .notice { padding: .8rem; border-radius: 7px; margin: .7rem 0; background: #eef2ff; }
+    .error { background: #fff0ef; } .success { background: #eaf8ef; } .hint { color: #586174; font-size: .92rem; }
+    .inline { display: inline; } .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>YouTube Analytics Coach</h1>
+  <p>Review one video's read-only performance data, compare it with your channel's median for the same dates, and draft a grounded prompt for your next student-focused video.</p>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="notice {{ category }}">{{ message }}</p>{% endfor %}{% endwith %}
+
+  {% if connected %}
+    <p class="notice success">YouTube is connected. Analytics are requested only when you submit this form.</p>
+    <form method="post" action="{{ url_for('analyze') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="video_id">YouTube video ID</label>
+      <input id="video_id" name="video_id" required pattern="[A-Za-z0-9_-]{11}" maxlength="11" placeholder="11-character ID from the video URL">
+      <div class="dates">
+        <div><label for="start_date">Start date</label><input id="start_date" type="date" name="start_date" required value="{{ (today - default_days).isoformat() }}" max="{{ today.isoformat() }}"></div>
+        <div><label for="end_date">End date</label><input id="end_date" type="date" name="end_date" required value="{{ today.isoformat() }}" max="{{ today.isoformat() }}"></div>
+      </div>
+      <label for="audience">Who are the students? (grade/level, language, needs)</label>
+      <input id="audience" name="audience" maxlength="250" placeholder="e.g. high-school biology students preparing for exams">
+      <label for="topic">Subject or topic</label>
+      <input id="topic" name="topic" maxlength="500" placeholder="e.g. cellular respiration">
+      <button type="submit">Analyze video</button>
+    </form>
+    <form class="inline" method="post" action="{{ url_for('disconnect') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="secondary" type="submit">Disconnect Google account</button>
+    </form>
+  {% else %}
+    <p class="hint">Sign in with the Google account that owns the channel. The app asks for read-only YouTube and Analytics access; it cannot edit, upload, or publish videos.</p>
+    <a class="button" href="{{ url_for('connect') }}">Connect YouTube account</a>
+  {% endif %}
+  <p class="hint">Views, watch time, average view duration/percentage, likes, comments, shares, and subscribers are compared against the channel median. Impression click-through rate, traffic sources, and the detailed retention curve are not included in this API report.</p>
+</main>
+</body>
+</html>

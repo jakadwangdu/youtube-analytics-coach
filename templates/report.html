@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analysis: {{ report.title }}</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; background: #f4f6fb; }
+    body { max-width: 900px; margin: 3rem auto; padding: 0 1rem; }
+    main { background: white; padding: 2rem; border-radius: 14px; box-shadow: 0 8px 30px #17203312; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: .75rem; }
+    .metric { background: #f4f6fb; padding: 1rem; border-radius: 8px; } .metric strong { display: block; font-size: 1.3rem; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1.2rem; background: #f7f8fc; border-radius: 8px; line-height: 1.5; }
+    button, a { display: inline-block; border: 0; border-radius: 7px; padding: .75rem 1rem; margin: .6rem .5rem .6rem 0; background: #2457d6; color: white; font-weight: 650; text-decoration: none; cursor: pointer; }
+    .notice { background: #fff5dd; padding: .8rem; border-radius: 7px; }
+  </style>
+</head>
+<body>
+<main>
+  <a href="{{ url_for('index') }}">Back to analysis</a>
+  <h1>{{ report.title }}</h1>
+  <p>Video ID: {{ report.video_id }} · Reporting window: {{ report.date_range }}</p>
+  {% if report.title_warning %}<p class="notice">{{ report.title_warning }}</p>{% endif %}
+  <section class="metrics" aria-label="Video metrics">
+    <div class="metric">Views<strong>{{ "%.0f"|format(report.metrics.views) }}</strong></div>
+    <div class="metric">Watch time (minutes)<strong>{{ "%.1f"|format(report.metrics.estimatedMinutesWatched) }}</strong></div>
+    <div class="metric">Average duration (seconds)<strong>{{ "%.1f"|format(report.metrics.averageViewDuration) }}</strong></div>
+    <div class="metric">Average viewed<strong>{{ "%.1f"|format(report.metrics.averageViewPercentage) }}%</strong></div>
+    <div class="metric">Engagement actions / views<strong>{{ "%.2f"|format(report.engagement_rate) }}%</strong></div>
+    <div class="metric">Net subscribers<strong>{{ "%.0f"|format(report.net_subscribers) }}</strong></div>
+  </section>
+  <h2>What the metrics suggest</h2>
+  <ul>{% for insight in report.insights %}<li>{{ insight }}</li>{% endfor %}</ul>
+  <p>Comparisons use the median of other videos returned for the same date window. Video age, topic mix, distribution, and audience differences can make these comparisons imperfect. These are hypotheses to test, not causal findings or a promise of reach.</p>
+  <h2>Copy-ready next-video research prompt</h2>
+  <pre id="prompt">{{ report.prompt }}</pre>
+  <button type="button" id="copy">Copy prompt</button>
+  <span id="copy-status" role="status" aria-live="polite"></span>
+</main>
+<script>
+  document.getElementById('copy').addEventListener('click', async () => {
+    const status = document.getElementById('copy-status');
+    try {
+      await navigator.clipboard.writeText(document.getElementById('prompt').textContent);
+      status.textContent = 'Copied.';
+    } catch (error) {
+      status.textContent = 'Copy was blocked by the browser. Select and copy the prompt text.';
+    }
+  });
+</script>
+</body>
+</html>
